@@ -3,4 +3,4 @@ python-dotenv
 djangorestframework>=3.14
 djangorestframework-simplejwt>=5.3
 tweepy>=4.14
-# mysqlclient>=2.1  # Uncomment if using MariaDB/MySQL backend
+mysqlclient>=2.1

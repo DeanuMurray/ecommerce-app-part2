@@ -8,11 +8,20 @@
 <header>
     <h1><a href="/">eCommerce</a></h1>
     <nav>
-        <a href="/">Home</a> | <a href="/cart/">Cart</a> |
+        <a href="/">Home</a> |
         {% if user.is_authenticated %}
-            Hello {{ user.username }} | <a href="/accounts/logout/">Logout</a>
+            {% if user.is_vendor %}
+                <a href="{% url 'store:vendor_stores' %}">My Stores</a> |
+            {% else %}
+                <a href="{% url 'store:cart' %}">Cart</a> |
+            {% endif %}
+            Hello {{ user.username }} |
+            <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">
+                {% csrf_token %}
+                <button type="submit">Logout</button>
+            </form>
         {% else %}
-            <a href="/accounts/login/">Login</a> | <a href="/accounts/register/">Register</a>
+            <a href="{% url 'accounts:login' %}">Login</a> | <a href="{% url 'accounts:register' %}">Register</a>
         {% endif %}
     </nav>
 </header>
