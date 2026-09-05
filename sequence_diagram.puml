@@ -1,0 +1,96 @@
+@startuml
+title Django eCommerce API – Client Interaction Sequence Diagram
+
+actor Vendor
+actor Buyer
+participant Client
+participant "API Server" as API
+participant "JWT Auth" as Auth
+participant "Database" as DB
+
+== Authentication ==
+
+Vendor -> Client: Enter credentials (username, password)
+Client -> API: POST /api/token/\n{ "username": "...", "password": "..." }
+API -> Auth: validate credentials
+Auth -> API: access + refresh tokens
+API -> Client: 200 OK\n{ "access": "<JWT>", "refresh": "<JWT>" }
+
+Client -> API: POST /api/token/refresh/\n{ "refresh": "<JWT>" }
+API -> Auth: validate refresh token
+Auth -> API: new access token
+API -> Client: 200 OK\n{ "access": "<new JWT>" }
+
+== Vendor – Manage Stores ==
+
+Vendor -> Client: Create a new store
+Client -> API: POST /api/vendors/{vendor_id}/stores/\nAuthorization: Bearer <JWT>\n{ "name": "...", "description": "..." }
+API -> Auth: verify JWT, confirm is_vendor
+Auth -> API: authenticated vendor
+API -> DB: INSERT Store (vendor=vendor_id)
+DB -> API: store record
+API -> Client: 201 Created\n{ "id": 1, "name": "...", ... }
+
+Buyer -> Client: Browse stores for a vendor
+Client -> API: GET /api/vendors/{vendor_id}/stores/
+API -> DB: SELECT stores WHERE vendor=vendor_id
+DB -> API: stores list
+API -> Client: 200 OK\n[ { "id": 1, "name": "..." }, ... ]
+
+Vendor -> Client: View / update / delete a store
+Client -> API: GET /api/stores/{pk}/\nPUT /api/stores/{pk}/\nDELETE /api/stores/{pk}/\n(PUT/DELETE require Authorization: Bearer <JWT>)
+API -> Auth: verify JWT for write methods
+API -> DB: SELECT / UPDATE / DELETE Store
+DB -> API: result
+API -> Client: 200 OK / 204 No Content
+
+== Vendor – Manage Products ==
+
+Vendor -> Client: Add product to store
+Client -> API: POST /api/stores/{store_id}/products/\nAuthorization: Bearer <JWT>\n{ "name": "...", "price": "9.99", "stock": 50 }
+API -> Auth: verify JWT, confirm is_vendor
+Auth -> API: authenticated vendor
+API -> DB: INSERT Product (store=store_id)
+DB -> API: product record
+API -> Client: 201 Created\n{ "id": 1, "name": "...", "price": "9.99", ... }
+
+Buyer -> Client: Browse products in a store
+Client -> API: GET /api/stores/{store_id}/products/
+API -> DB: SELECT products WHERE store=store_id
+DB -> API: products list
+API -> Client: 200 OK\n[ { "id": 1, "name": "...", "price": "9.99" }, ... ]
+
+Vendor -> Client: View / update / delete a product
+Client -> API: GET /api/products/{pk}/\nPUT /api/products/{pk}/\nDELETE /api/products/{pk}/\n(PUT/DELETE require Authorization: Bearer <JWT>)
+API -> Auth: verify JWT for write methods
+API -> DB: SELECT / UPDATE / DELETE Product
+DB -> API: result
+API -> Client: 200 OK / 204 No Content
+
+== Buyer – Reviews ==
+
+Buyer -> Client: View reviews for a product
+Client -> API: GET /api/products/{product_id}/reviews/
+API -> DB: SELECT reviews WHERE product=product_id
+DB -> API: reviews list
+API -> Client: 200 OK\n[ { "id": 1, "rating": 5, "content": "..." }, ... ]
+
+Buyer -> Client: Submit a review
+Client -> API: POST /api/products/{product_id}/reviews/\nAuthorization: Bearer <JWT>\n{ "rating": 5, "content": "Great product!" }
+API -> Auth: verify JWT, confirm NOT is_vendor
+Auth -> API: authenticated buyer
+API -> DB: SELECT OrderItem (buyer, product) → verified flag
+DB -> API: purchased=true/false
+API -> DB: INSERT Review (product, buyer, verified=purchased)
+DB -> API: review record
+API -> Client: 201 Created\n{ "id": 1, "rating": 5, "verified": true, ... }
+
+== Vendor – Read-Only Vendor List ==
+
+Buyer -> Client: List all vendors
+Client -> API: GET /api/vendors/
+API -> DB: SELECT users WHERE is_vendor=true
+DB -> API: vendors list
+API -> Client: 200 OK\n[ { "id": 1, "username": "vendor1" }, ... ]
+
+@enduml

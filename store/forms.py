@@ -5,10 +5,10 @@ from .models import Store, Product
 class StoreForm(forms.ModelForm):
     class Meta:
         model = Store
-        fields = ['name', 'description']
+        fields = ['name', 'description', 'logo']
 
 
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ['name', 'description', 'price', 'stock']
+        fields = ['name', 'description', 'price', 'stock', 'image']

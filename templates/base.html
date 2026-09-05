@@ -1,44 +1,76 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}eCommerce{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar-brand { font-weight: 700; font-size: 1.4rem; }
+        .card { border: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); transition: transform .15s; }
+        .card:hover { transform: translateY(-3px); }
+        footer { background: #343a40; color: #adb5bd; }
+        .badge-verified { background-color: #198754; }
+        .badge-unverified { background-color: #6c757d; }
+    </style>
 </head>
 <body>
-<header>
-    <h1><a href="/">eCommerce</a></h1>
-    <nav>
-        <a href="/">Home</a> |
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="/"><i class="bi bi-shop"></i> eCommerce</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-grid"></i> Products</a></li>
         {% if user.is_authenticated %}
-            {% if user.is_vendor %}
-                <a href="{% url 'store:vendor_stores' %}">My Stores</a> |
-            {% else %}
-                <a href="{% url 'store:cart' %}">Cart</a> |
-            {% endif %}
-            Hello {{ user.username }} |
-            <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">
-                {% csrf_token %}
-                <button type="submit">Logout</button>
-            </form>
-        {% else %}
-            <a href="{% url 'accounts:login' %}">Login</a> | <a href="{% url 'accounts:register' %}">Register</a>
+          {% if user.is_vendor %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'store:vendor_stores' %}"><i class="bi bi-shop-window"></i> My Stores</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'store:cart' %}"><i class="bi bi-cart3"></i> Cart</a></li>
+          {% endif %}
         {% endif %}
-    </nav>
-</header>
-<hr>
-<main>
+      </ul>
+      <ul class="navbar-nav ms-auto align-items-center">
+        {% if user.is_authenticated %}
+          <li class="nav-item me-2"><span class="navbar-text text-light"><i class="bi bi-person-circle"></i> {{ user.username }}</span></li>
+          <li class="nav-item">
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-outline-light btn-sm" type="submit"><i class="bi bi-box-arrow-right"></i> Logout</button>
+            </form>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="btn btn-outline-light btn-sm me-2" href="{% url 'accounts:login' %}"><i class="bi bi-box-arrow-in-right"></i> Login</a></li>
+          <li class="nav-item"><a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}"><i class="bi bi-person-plus"></i> Register</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container mb-5">
     {% if messages %}
-        <ul class="messages">
-            {% for m in messages %}
-                <li>{{ m }}</li>
-            {% endfor %}
-        </ul>
+      {% for m in messages %}
+        <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ m }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
     {% endif %}
     {% block content %}{% endblock %}
 </main>
-<hr>
-<footer>
-    <p>eCommerce demo</p>
+
+<footer class="py-4 mt-5">
+  <div class="container text-center">
+    <small>&copy; 2026 eCommerce App</small>
+  </div>
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

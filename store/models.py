@@ -11,6 +11,7 @@ class Store(models.Model):
     )
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    logo = models.ImageField(upload_to='store_logos/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -30,6 +31,7 @@ class Product(models.Model):
         max_digits=10, decimal_places=2, default=Decimal('0.00')
     )
     stock = models.PositiveIntegerField(default=0)
+    image = models.ImageField(upload_to='product_images/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

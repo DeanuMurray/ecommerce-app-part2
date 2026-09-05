@@ -2,7 +2,9 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.db import transaction
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.core.mail import send_mail
+from django.conf import settings as django_settings
 from .models import Product, Order, OrderItem, Store
 from decimal import Decimal
 from .forms import StoreForm, ProductForm
@@ -34,7 +36,7 @@ def store_create(request):
     if not request.user.is_vendor:
         return HttpResponseForbidden('Vendor access only')
     if request.method == 'POST':
-        form = StoreForm(request.POST)
+        form = StoreForm(request.POST, request.FILES)
         if form.is_valid():
             s = form.save(commit=False)
             s.vendor = request.user
@@ -52,7 +54,7 @@ def store_edit(request, pk):
     if store.vendor != request.user:
         return HttpResponseForbidden('Not your store')
     if request.method == 'POST':
-        form = StoreForm(request.POST, instance=store)
+        form = StoreForm(request.POST, request.FILES, instance=store)
         if form.is_valid():
             form.save()
             return redirect('store:vendor_stores')
@@ -84,7 +86,7 @@ def product_create(request, store_pk):
     if store.vendor != request.user:
         return HttpResponseForbidden('Not your store')
     if request.method == 'POST':
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, request.FILES)
         if form.is_valid():
             p = form.save(commit=False)
             p.store = store
@@ -104,7 +106,7 @@ def product_edit(request, pk):
     if p.store.vendor != request.user:
         return HttpResponseForbidden('Not your product')
     if request.method == 'POST':
-        form = ProductForm(request.POST, instance=p)
+        form = ProductForm(request.POST, request.FILES, instance=p)
         if form.is_valid():
             form.save()
             return redirect('store:vendor_stores')
@@ -139,6 +141,10 @@ def product_detail(request, pk):
 
 def add_to_cart(request, pk):
     """Add a product to the session-based shopping cart."""
+    if request.method != 'POST':
+        return redirect('store:product_detail', pk=pk)
+    if request.user.is_authenticated and request.user.is_vendor:
+        return HttpResponseForbidden('Vendors cannot add items to a cart')
     product = get_object_or_404(Product, pk=pk)
     cart = request.session.get('cart', {})
     qty = int(request.POST.get('quantity', 1))
@@ -174,30 +180,34 @@ def checkout(request):
     if not cart:
         return redirect('store:product_list')
 
-    with transaction.atomic():
-        order = Order.objects.create(buyer=request.user)
-        total = Decimal('0.00')
-        for pid, qty in cart.items():
-            product = Product.objects.select_for_update().get(
-                pk=int(pid)
-            )
-            if product.stock < int(qty):
-                raise Exception(
-                    f"Not enough stock for {product.name}"
+    try:
+        with transaction.atomic():
+            order = Order.objects.create(buyer=request.user)
+            total = Decimal('0.00')
+            for pid, qty in cart.items():
+                product = Product.objects.select_for_update().get(
+                    pk=int(pid)
                 )
-            product.stock -= int(qty)
-            product.save()
-            subtotal = product.price * int(qty)
-            OrderItem.objects.create(
-                order=order,
-                product_name=product.name,
-                product_id=product.pk,
-                price=product.price,
-                quantity=int(qty),
-            )
-            total += subtotal
-        order.total = total
-        order.save()
+                if product.stock < int(qty):
+                    raise ValueError(
+                        f"Not enough stock for {product.name}"
+                    )
+                product.stock -= int(qty)
+                product.save()
+                subtotal = product.price * int(qty)
+                OrderItem.objects.create(
+                    order=order,
+                    product_name=product.name,
+                    product_id=product.pk,
+                    price=product.price,
+                    quantity=int(qty),
+                )
+                total += subtotal
+            order.total = total
+            order.save()
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect('store:cart')
 
     request.session['cart'] = {}
 
@@ -214,7 +224,11 @@ def checkout(request):
     lines.append(f"Total: {order.total}")
     message = "\n".join(lines)
     send_mail(
-        subject, message, None, [request.user.email], fail_silently=False
+        subject,
+        message,
+        django_settings.DEFAULT_FROM_EMAIL,
+        [request.user.email],
+        fail_silently=True,
     )
 
     return render(
@@ -226,6 +240,8 @@ def checkout(request):
 def add_review(request, pk):
     """Submit a review; mark as verified if the buyer purchased the product."""
     product = get_object_or_404(Product, pk=pk)
+    if request.user.is_vendor:
+        return HttpResponseForbidden('Vendors cannot leave reviews')
     if request.method == 'POST' and request.user.is_authenticated:
         rating = int(request.POST.get('rating', 5))
         content = request.POST.get('content', '')

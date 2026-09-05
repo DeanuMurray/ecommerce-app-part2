@@ -21,7 +21,7 @@ class StoreSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Store
-        fields = ['id', 'vendor', 'vendor_username', 'name', 'description', 'created_at']
+        fields = ['id', 'vendor', 'vendor_username', 'name', 'description', 'logo', 'created_at']
         read_only_fields = ['vendor', 'created_at']
 
 
@@ -30,7 +30,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'store', 'store_name', 'name', 'description', 'price', 'stock', 'created_at']
+        fields = ['id', 'store', 'store_name', 'name', 'description', 'price', 'stock', 'image', 'created_at']
         read_only_fields = ['store', 'created_at']
 
 
